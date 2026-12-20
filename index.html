@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report editor</title>
+<link rel="stylesheet" href="app.css">
+<style id="odt-css"></style>
+<style id="print-pages"></style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Report editor</div>
+  <div id="top-actions" hidden>
+    <span id="file-name" class="fname"></span>
+    <span id="status" class="status"></span>
+    <button class="btn" id="b-home" title="Go back to the list of your reports">My reports</button>
+    <button class="btn" id="b-dl" title="Download the edited report as an .odt file">Download .odt</button>
+    <button class="btn pri" id="b-pdf" title="Make a PDF of the report">Save as PDF</button>
+  </div>
+</header>
+
+<main id="home">
+  <section class="hero">
+    <h1>Open a report, change it, save it as PDF</h1>
+    <p class="lead">Choose an .odt report. Photos are made smaller automatically, so the file stays fast and small. Everything stays on this computer. Nothing is uploaded.</p>
+    <div id="drop" class="drop">
+      <button class="btn pri big" id="b-open">Open an .odt file</button>
+      <div class="drop-hint">or drop the file here</div>
+    </div>
+    <p id="home-error" class="err" hidden></p>
+  </section>
+  <section id="recent-wrap" hidden>
+    <h2>Your reports in this browser</h2>
+    <div id="recents"></div>
+    <p class="note">Reports are saved in this browser as you work. To keep a copy or move it to another computer, use <b>Download .odt</b>.</p>
+  </section>
+</main>
+
+<section id="editor" hidden>
+  <div id="tools" class="tools" role="toolbar" aria-label="Editing tools">
+    <div class="grp"><button class="btn" id="b-undo" title="Undo the last photo or table change">Undo</button></div>
+    <div class="grp"><span class="glabel">Photo</span>
+      <button class="btn" id="b-replace" data-need="img" disabled>Replace</button>
+      <button class="btn" id="b-add" data-need="img" disabled title="Add one or more photos after the selected photo">Add photos below</button>
+      <button class="btn" id="b-delimg" data-need="img" disabled>Remove</button>
+    </div>
+    <div class="grp"><span class="glabel">Table</span>
+      <button class="btn" id="b-addrow" data-need="tbl" disabled>Add row below</button>
+      <button class="btn" id="b-delrow" data-need="tbl" disabled>Delete row</button>
+      <button class="btn" id="b-copytbl" data-need="tbl" disabled title="Make a copy of the whole table just below it">Copy table</button>
+      <button class="btn" id="b-deltbl" data-need="tbl" disabled>Delete table</button>
+    </div>
+    <div class="grp end"><span id="hint" class="hint"></span>
+      <button class="btn ghost" id="b-relayout" title="Re-arrange the pages after many changes">Refresh pages</button>
+      <button class="btn ghost" id="b-zoomout" aria-label="Zoom out">−</button>
+      <button class="btn ghost" id="b-zoomin" aria-label="Zoom in">+</button>
+      <span id="pageinfo" class="hint"></span>
+    </div>
+  </div>
+  <div id="bgbanner" class="banner" hidden><span id="bg-msg"></span><button class="btn pri" id="b-bgpick">Choose picture</button><button class="btn ghost" id="b-bgskip">Not now</button></div>
+  <div id="stage" class="stage"><div id="doc"></div></div>
+</section>
+
+<div id="busy" class="busy" hidden><div class="busy-box"><div class="spin"></div><div id="busy-msg">Working…</div></div></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<input type="file" id="f-open" accept=".odt,application/vnd.oasis.opendocument.text" hidden>
+<input type="file" id="f-replace" accept="image/*" hidden>
+<input type="file" id="f-add" accept="image/*" multiple hidden>
+<input type="file" id="f-bg" accept="image/*" hidden>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="js/1-util.js"></script>
+<script src="js/2-styles.js"></script>
+<script src="js/3-render.js"></script>
+<script src="js/4-paginate.js"></script>
+<script src="js/5-edit.js"></script>
+<script src="js/6-main.js"></script>
+</body>
+</html>
