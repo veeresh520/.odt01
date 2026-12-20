@@ -27,7 +27,7 @@ It is a plain static site: `index.html`, `app.css` and the files in `js/`. No bu
 - **Vercel / Netlify / Cloudflare Pages:** import this repository, framework preset *Other*, no build command, output directory `/`.
 - **Locally:** serve the folder with any static server, e.g. `python3 -m http.server`, then open `http://localhost:8000`.
 
-The zip library (JSZip 3.10.1) is loaded from cdnjs, so the first load needs internet.
+The zip library (JSZip 3.10.1) is included in `vendor/`, so the app has no outside dependencies.
 
 ## Good to know
 

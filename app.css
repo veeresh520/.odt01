@@ -89,7 +89,7 @@ h2{font-size:16px;margin:0 0 10px}
 
 @media print{
   html,body{height:auto;background:none;display:block}
-  .topbar,#home,#tools,#busy,#toast{display:none!important}
+  .topbar,#home,#tools,#busy,#toast,.banner{display:none!important}
   #editor{display:block!important}
   .stage{overflow:visible;padding:0;background:none}
   #doc{zoom:1!important;width:auto;margin:0}
