@@ -1,4 +1,4 @@
-# Report editor (.odt → edit → PDF)
+# Report Desk (.odt → edit → PDF)
 
 A small web app that replaces slow, heavy `.odt` report files for audit reports.
 Everything runs **in the browser**. There is no server, no login and nothing is uploaded.

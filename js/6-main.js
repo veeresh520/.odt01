@@ -120,7 +120,7 @@ async function saveNow() {
 }
 
 /* ---- open ---- */
-function showHome() { $('#editor').hidden = true; $('#home').hidden = false; $('#top-actions').hidden = true; document.title = 'Report editor'; renderRecents(); }
+function showHome() { $('#editor').hidden = true; $('#home').hidden = false; $('#top-actions').hidden = true; document.title = 'Report Desk'; renderRecents(); }
 function showEditor() { $('#home').hidden = true; $('#editor').hidden = false; $('#top-actions').hidden = false; $('#file-name').textContent = S.name; }
 
 /* ---- pictures that are linked from another computer (e.g. C:\Report Manager\bg.png) ---- */
