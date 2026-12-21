@@ -24,6 +24,33 @@ function encodeText(str, st, out) {
   }
 }
 
+/* bold / italic / underline that the browser puts in as <b>, <i>, <u> or style="font-weight:…" */
+function fmtOf(c) {
+  const t = c.tagName, st = c.style || {}, p = {};
+  if (t === 'B' || t === 'STRONG') p.b = 'bold';
+  if (t === 'I' || t === 'EM') p.i = 'italic';
+  if (t === 'U') p.u = 'solid';
+  if (st.fontWeight) p.b = (st.fontWeight === 'bold' || +st.fontWeight >= 600) ? 'bold' : 'normal';
+  if (st.fontStyle) p.i = st.fontStyle === 'italic' ? 'italic' : 'normal';
+  const td = st.textDecorationLine || st.textDecoration;
+  if (td) p.u = /underline/.test(td) ? 'solid' : 'none';
+  return Object.keys(p).length ? p : null;
+}
+function fmtStyleName(p) {
+  const name = 'RD_' + ['b', 'i', 'u'].map(k => k + (p[k] || '-')).join('_');
+  if (S.sm.has('text|' + name)) return name;
+  let auto = S.content.getElementsByTagNameNS(NS.office, 'automatic-styles')[0];
+  if (!auto) { auto = mk('office:automatic-styles'); S.content.documentElement.insertBefore(auto, S.content.documentElement.firstChild); }
+  const st = mk('style:style'); setA(st, 'style:name', name); setA(st, 'style:family', 'text');
+  const tp = mk('style:text-properties');
+  if (p.b) setA(tp, 'fo:font-weight', p.b);
+  if (p.i) setA(tp, 'fo:font-style', p.i);
+  if (p.u) { setA(tp, 'style:text-underline-style', p.u); if (p.u !== 'none') { setA(tp, 'style:text-underline-width', 'auto'); setA(tp, 'style:text-underline-color', 'font-color'); } }
+  st.appendChild(tp); auto.appendChild(st);
+  indexStyles(); $('#odt-css').textContent = genCss();
+  return name;
+}
+
 function collectInline(hEl, st, out) {
   for (const c of hEl.childNodes) {
     if (c.nodeType === 3) { encodeText(c.nodeValue, st, out); continue; }
@@ -34,11 +61,21 @@ function collectInline(hEl, st, out) {
       out.push(mk('text:line-break')); st.atStart = true; continue;
     }
     if (c.dataset && c.dataset.n !== undefined) {
-      const orig = S.nodes[+c.dataset.n];
+      let orig = S.nodes[+c.dataset.n];
       if (!orig) continue;
+      st.seen = st.seen || new Set();
+      if (st.seen.has(orig)) orig = orig.cloneNode(false); // the browser split a styled span in two
+      st.seen.add(orig);
       if (c.dataset.k === 'span') rebuild(c, orig, st);
       out.push(orig); st.atStart = false;
-    } else collectInline(c, st, out); // foreign element inserted by the browser: keep its text
+    } else {
+      const f = fmtOf(c);
+      if (f) {
+        const sp = mk('text:span'); setA(sp, 'text:style-name', fmtStyleName(f));
+        const inner = []; collectInline(c, st, inner);
+        inner.forEach(n => sp.appendChild(n)); out.push(sp);
+      } else collectInline(c, st, out);
+    } // foreign element inserted by the browser: keep its text
   }
 }
 function rebuild(hEl, xEl, st) {
@@ -99,6 +136,11 @@ function updateTools() {
   document.querySelectorAll('[data-need="img"]').forEach(b => { b.disabled = !selFrame || (selFrame.classList.contains('phf') && !!selFrame.dataset.chart && b.id !== 'b-delimg'); });
   document.querySelectorAll('[data-need="tbl"]').forEach(b => { b.disabled = !inTable; });
   const bc = $('#b-chart'); if (bc) { bc.disabled = !(selFrame && selFrame.dataset.chart); bc.parentNode.hidden = !document.querySelector('.frm[data-chart]'); }
+  for (const [id, cmd] of [['b-bold', 'bold'], ['b-italic', 'italic'], ['b-under', 'underline']]) {
+    const b = $('#' + id); if (!b) continue;
+    let on = false; try { on = !!pp && document.queryCommandState(cmd); } catch (e) { /* ignore */ }
+    b.classList.toggle('on', on); b.disabled = !pp && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-p]'));
+  }
   $('#hint').textContent = selFrame ? 'Photo selected: Replace, Remove, or Add photos below it' : 'To add photos: click where they should go, then press Add photos';
 }
 
@@ -356,7 +398,7 @@ function wireEditor() {
     const p = e.target.closest && e.target.closest('[data-p]');
     if (!p) return;
     if (e.inputType === 'insertParagraph') { e.preventDefault(); document.execCommand('insertLineBreak'); }
-    else if (e.inputType && e.inputType.startsWith('format')) e.preventDefault();
+    else if (e.inputType && e.inputType.startsWith('format') && !window.__fmt) e.preventDefault();
     else if (e.inputType === 'insertFromDrop') e.preventDefault();
   });
   doc.addEventListener('paste', e => {
@@ -382,9 +424,23 @@ function wireEditor() {
   document.addEventListener('keydown', e => {
     if ($('#editor').hidden || !(e.ctrlKey || e.metaKey)) return;
     const k = e.key.toLowerCase();
+    if (k === 'b' || k === 'i' || k === 'u') { e.preventDefault(); formatText({ b: 'bold', i: 'italic', u: 'underline' }[k]); return; }
+    if (k === 'h') { e.preventDefault(); $('#b-find').click(); return; }
     if (k === 's') { e.preventDefault(); $('#b-dl').click(); }
     else if (k === 'p') { e.preventDefault(); $('#b-pdf').click(); }
   });
+  $('#b-bold').onclick = () => formatText('bold');
+  $('#b-italic').onclick = () => formatText('italic');
+  $('#b-under').onclick = () => formatText('underline');
+  $('#b-up').onclick = () => movePhoto(-1);
+  $('#b-down').onclick = () => movePhoto(1);
+  $('#b-smaller').onclick = () => resizePhoto(0.85);
+  $('#b-bigger').onclick = () => resizePhoto(1.18);
+  $('#b-find').onclick = () => { $('#frdlg').hidden = false; $('#fr-find').focus(); frCount(); };
+  $('#fr-find').oninput = $('#fr-case').onchange = frCount;
+  $('#fr-go').onclick = frReplaceAll;
+  $('#fr-close').onclick = () => { $('#frdlg').hidden = true; };
+  $('#fr-find').onkeydown = $('#fr-repl').onkeydown = e => { if (e.key === 'Enter' && !$('#fr-go').disabled) frReplaceAll(); if (e.key === 'Escape') $('#frdlg').hidden = true; };
   $('#b-undo').onclick = undo;
   $('#b-relayout').onclick = () => { rerender(); toast('Pages refreshed.'); };
   $('#b-replace').onclick = () => { $('#f-replace').value = ''; $('#f-replace').click(); };
@@ -398,4 +454,87 @@ function wireEditor() {
   $('#b-deltbl').onclick = e => deleteTable(e.currentTarget);
   // keep the text cursor when pressing toolbar buttons
   document.querySelectorAll('#tools button').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+}
+
+
+/* ---- bold / italic / underline ---- */
+function formatText(cmd) {
+  const sel = getSelection();
+  let an = sel && sel.anchorNode; if (an && an.nodeType === 3) an = an.parentNode;
+  const pp = an && an.closest ? an.closest('#doc [data-p]') : null;
+  if (!pp) return toast('First select some words in the report, then press the button.');
+  snapshot();
+  window.__fmt = true;
+  try { document.execCommand('styleWithCSS', false, true); document.execCommand(cmd); } finally { window.__fmt = false; }
+  updateTools();
+}
+
+/* ---- find and replace ---- */
+function frTextNodes() {
+  const out = [];
+  document.querySelectorAll('#doc [data-p]').forEach(p => {
+    if (p.closest('.toc')) return;
+    const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) {
+      const n = w.currentNode;
+      if (n.parentElement.closest('[contenteditable="false"],[data-skip]')) continue;
+      out.push({ p, n });
+    }
+  });
+  return out;
+}
+function frRegex() {
+  const q = $('#fr-find').value; if (!q) return null;
+  return new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $('#fr-case').checked ? 'g' : 'gi');
+}
+function frCount() {
+  const re = frRegex(); let c = 0;
+  if (re) for (const { n } of frTextNodes()) c += (n.nodeValue.match(re) || []).length;
+  $('#fr-count').textContent = re ? (c ? c + (c === 1 ? ' match' : ' matches') : 'No matches') : '';
+  $('#fr-go').disabled = !c;
+  return c;
+}
+function frReplaceAll() {
+  const re = frRegex(); if (!re) return;
+  const rep = $('#fr-repl').value, hit = new Set(); let c = 0;
+  snapshot();
+  for (const { p, n } of frTextNodes()) {
+    const m = n.nodeValue.match(re); if (!m) continue;
+    c += m.length; n.nodeValue = n.nodeValue.replace(re, () => rep); hit.add(p);
+  }
+  hit.forEach(p => syncPara(p));
+  $('#frdlg').hidden = true;
+  rerender();
+  toast(c ? `Replaced ${c} ${c === 1 ? 'match' : 'matches'}. Use Undo to bring the old text back.` : 'Nothing to replace.');
+}
+
+/* ---- move / resize a photo ---- */
+function reselect(frame) {
+  const el = Array.from(document.querySelectorAll('#doc .frm[data-n]')).find(e => S.nodes[+e.dataset.n] === frame);
+  if (!el) return;
+  el.classList.add('sel'); selFrame = el; updateTools();
+  el.scrollIntoView({ block: 'center' });
+}
+function movePhoto(dir) {
+  if (!selFrame) return;
+  const frame = frameOf(selFrame), para = frame.parentNode;
+  if (!para || !(isE(para, 'text:p') || isE(para, 'text:h'))) return toast('This photo cannot be moved.');
+  const sib = dir < 0 ? para.previousElementSibling : para.nextElementSibling;
+  if (!sib) return toast(dir < 0 ? 'It is already at the top of this place.' : 'It is already at the bottom of this place.');
+  snapshot();
+  if (dir < 0) para.parentNode.insertBefore(para, sib); else para.parentNode.insertBefore(sib, para);
+  rerender(); reselect(frame);
+}
+function resizePhoto(f) {
+  if (!selFrame) return;
+  const frame = frameOf(selFrame);
+  let w = cm(A(frame, 'svg:width')), hh = cm(A(frame, 'svg:height'));
+  if (!w || !hh) return;
+  let k = f;
+  if (!selFrame.classList.contains('abs')) k = Math.min(k, Math.max(2, boxWidthCm(selFrame) - 0.4) / w);
+  k = Math.max(k, 1 / Math.min(w, hh));
+  if (Math.abs(k - 1) < 0.01) return toast('It already fills the width.');
+  snapshot();
+  setA(frame, 'svg:width', fmtCm(w * k)); setA(frame, 'svg:height', fmtCm(hh * k));
+  rerender(); reselect(frame);
 }

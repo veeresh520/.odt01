@@ -43,9 +43,19 @@
 <section id="editor" hidden>
   <div id="tools" class="tools" role="toolbar" aria-label="Editing tools">
     <div class="grp"><button class="btn" id="b-undo" title="Undo the last photo or table change">Undo</button></div>
+    <div class="grp"><span class="glabel">Text</span>
+      <button class="btn fmt" id="b-bold" title="Bold (Ctrl+B)" disabled><b>B</b></button>
+      <button class="btn fmt" id="b-italic" title="Italic (Ctrl+I)" disabled><i>I</i></button>
+      <button class="btn fmt" id="b-under" title="Underline (Ctrl+U)" disabled><u>U</u></button>
+      <button class="btn" id="b-find" title="Find and replace (Ctrl+H)">Find &amp; replace</button>
+    </div>
     <div class="grp"><span class="glabel">Photo</span>
       <button class="btn" id="b-replace" data-need="img" disabled>Replace</button>
       <button class="btn pri" id="b-add" title="Add one or more photos at the cursor, or below the selected photo">Add photos</button>
+      <button class="btn" id="b-up" data-need="img" disabled title="Move the photo up">▲</button>
+      <button class="btn" id="b-down" data-need="img" disabled title="Move the photo down">▼</button>
+      <button class="btn" id="b-smaller" data-need="img" disabled>Smaller</button>
+      <button class="btn" id="b-bigger" data-need="img" disabled>Bigger</button>
       <button class="btn" id="b-delimg" data-need="img" disabled>Remove</button>
     </div>
     <div class="grp" hidden><span class="glabel">Chart</span>
@@ -75,6 +85,14 @@
   <div class="row3"><label>High <input id="c-high" type="number" min="0" step="1"></label><label>Medium <input id="c-medium" type="number" min="0" step="1"></label><label>Low <input id="c-low" type="number" min="0" step="1"></label></div>
   <p class="note">The numbers start from the "Overall Ratings" row of the report. Total is worked out for you.</p>
   <div class="dlg-act"><button class="btn ghost" id="c-cancel">Cancel</button><button class="btn pri" id="c-save">Draw chart</button></div>
+</div></div>
+<div id="frdlg" class="busy" hidden><div class="dlg" role="dialog" aria-labelledby="fr-h">
+  <h3 id="fr-h">Find and replace</h3>
+  <label>Find<input id="fr-find" type="text" autocomplete="off"></label>
+  <label>Replace with<input id="fr-repl" type="text" autocomplete="off"></label>
+  <label class="chk"><input id="fr-case" type="checkbox"> Match capital letters</label>
+  <p id="fr-count" class="note"></p>
+  <div class="dlg-act"><button class="btn ghost" id="fr-close">Close</button><button class="btn pri" id="fr-go" disabled>Replace all</button></div>
 </div></div>
 <div id="busy" class="busy" hidden><div class="busy-box"><div class="spin"></div><div><div id="busy-msg">Working…</div><div class="pbar" hidden><i id="busy-bar"></i></div></div></div></div>
 <div id="toast" class="toast" role="status" hidden></div>

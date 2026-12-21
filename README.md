@@ -8,6 +8,9 @@ Everything runs **in the browser**. There is no server, no login and nothing is 
 - **Open an .odt report.** Big photos are made smaller automatically when the file is opened
   (for example a 38 MB report becomes a few MB), so the report opens fast and scrolls smoothly.
 - **Fast and smooth.** Photos are shrunk several at a time, a progress bar shows opening, long reports only draw the pages you can see, and the app works offline once opened (and can be installed from the browser menu).
+- **Bold, italic, underline.** Select words, then press **B / I / U** (or Ctrl+B / I / U).
+- **Find & replace** (Ctrl+H) changes a word everywhere, for example the store name. It finds words typed in one piece; a name split by different formatting may be missed. Undo brings the old text back.
+- **Photos:** ▲ ▼ move a photo up or down, **Smaller / Bigger** resize it.
 - **Shortcuts.** Ctrl+S downloads the .odt, Ctrl+P saves the PDF, Ctrl+Z undoes.
 - **Add photos anywhere.** Click where the photos should go, then press **Add photos** (or select a photo and press it to add below).
 - **Edit HVAC charts.** Select a chart and press **Edit chart** to change the title and High / Medium / Low numbers; the chart is redrawn.
