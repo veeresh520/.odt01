@@ -111,8 +111,10 @@ function renderFrame(n, ctx) {
     f.classList.add('imgf');
     if (hh) f.style.height = hh;
     const url = imageUrl(A(img, 'xlink:href'));
+    const isChart = typeof chartSpecOf === 'function' && (chartSpecOf(n) || isChartPlaceholder(n));
     if (url) { const im = h('img', '', f); im.src = url; im.draggable = false; im.alt = ''; }
-    else { const ph = h('span', 'ph', f); ph.textContent = 'graphic'; f.classList.add('phf'); }
+    else { const ph = h('span', 'ph', f); ph.textContent = isChart ? 'Chart: click, then press Edit chart' : 'graphic'; f.classList.add('phf'); }
+    if (isChart) { f.classList.add('chartf'); f.dataset.chart = '1'; }
   } else if (tb) {
     f.classList.add('tbf');
     if (hh || mh) f.style.minHeight = mh || hh;

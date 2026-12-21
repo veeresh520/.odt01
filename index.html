@@ -42,8 +42,11 @@
     <div class="grp"><button class="btn" id="b-undo" title="Undo the last photo or table change">Undo</button></div>
     <div class="grp"><span class="glabel">Photo</span>
       <button class="btn" id="b-replace" data-need="img" disabled>Replace</button>
-      <button class="btn" id="b-add" data-need="img" disabled title="Add one or more photos after the selected photo">Add photos below</button>
+      <button class="btn pri" id="b-add" title="Add one or more photos at the cursor, or below the selected photo">Add photos</button>
       <button class="btn" id="b-delimg" data-need="img" disabled>Remove</button>
+    </div>
+    <div class="grp" hidden><span class="glabel">Chart</span>
+      <button class="btn" id="b-chart" disabled title="Change the numbers and redraw the chart">Edit chart</button>
     </div>
     <div class="grp"><span class="glabel">Table</span>
       <button class="btn" id="b-addrow" data-need="tbl" disabled>Add row below</button>
@@ -62,6 +65,14 @@
   <div id="stage" class="stage"><div id="doc"></div></div>
 </section>
 
+<div id="chartdlg" class="busy" hidden><div class="dlg" role="dialog" aria-labelledby="c-h">
+  <h3 id="c-h">Edit chart</h3>
+  <label>Chart type <select id="c-type"><option value="bar">Bars (Total, High, Medium, Low)</option><option value="pie">Pie (High, Medium, Low)</option></select></label>
+  <label>Title <input id="c-title" type="text" placeholder="e.g. store name"></label>
+  <div class="row3"><label>High <input id="c-high" type="number" min="0" step="1"></label><label>Medium <input id="c-medium" type="number" min="0" step="1"></label><label>Low <input id="c-low" type="number" min="0" step="1"></label></div>
+  <p class="note">The numbers start from the "Overall Ratings" row of the report. Total is worked out for you.</p>
+  <div class="dlg-act"><button class="btn ghost" id="c-cancel">Cancel</button><button class="btn pri" id="c-save">Draw chart</button></div>
+</div></div>
 <div id="busy" class="busy" hidden><div class="busy-box"><div class="spin"></div><div id="busy-msg">Working…</div></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <input type="file" id="f-open" accept=".odt,application/vnd.oasis.opendocument.text" hidden>
@@ -75,5 +86,6 @@
 <script src="js/4-paginate.js"></script>
 <script src="js/5-edit.js"></script>
 <script src="js/6-main.js"></script>
+<script src="js/7-chart.js"></script>
 </body>
 </html>

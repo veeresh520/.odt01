@@ -81,7 +81,8 @@ function undo() {
 
 /* ---- selection / toolbar state ---- */
 let selFrame = null;
-function clearSelection() { selFrame = null; document.querySelectorAll('.frm.sel').forEach(f => f.classList.remove('sel')); updateTools(); }
+let lastPara = null;
+function clearSelection() { lastPara = null; selFrame = null; document.querySelectorAll('.frm.sel').forEach(f => f.classList.remove('sel')); updateTools(); }
 function currentCell() {
   const sel = getSelection();
   let n = sel && sel.anchorNode;
@@ -89,11 +90,16 @@ function currentCell() {
   return n && n.closest ? n.closest('#doc td') : null;
 }
 function updateTools() {
+  const sel0 = getSelection();
+  let an = sel0 && sel0.anchorNode; if (an && an.nodeType === 3) an = an.parentNode;
+  const pp = an && an.closest ? an.closest('#doc [data-p]') : null;
+  if (pp) lastPara = pp;
   const cell = currentCell();
   const inTable = !!cell || !!selFrame?.closest('td');
-  document.querySelectorAll('[data-need="img"]').forEach(b => { b.disabled = !selFrame; });
+  document.querySelectorAll('[data-need="img"]').forEach(b => { b.disabled = !selFrame || (selFrame.classList.contains('phf') && !!selFrame.dataset.chart && b.id !== 'b-delimg'); });
   document.querySelectorAll('[data-need="tbl"]').forEach(b => { b.disabled = !inTable; });
-  $('#hint').textContent = selFrame ? 'Photo selected' : inTable ? 'Cursor is in a table' : 'Click a photo or a table cell to see more tools';
+  const bc = $('#b-chart'); if (bc) { bc.disabled = !(selFrame && selFrame.dataset.chart); bc.parentNode.hidden = !document.querySelector('.frm[data-chart]'); }
+  $('#hint').textContent = selFrame ? 'Photo selected: Replace, Remove, or Add photos below it' : 'To add photos: click where they should go, then press Add photos';
 }
 
 function frameOf(el) { return S.nodes[+el.dataset.n]; }
@@ -184,8 +190,46 @@ async function replacePhoto(file) {
   busy(false);
 }
 
+function boxWidthCm(el) {
+  const z = parseFloat($('#doc').style.zoom) || 1;
+  const box = el.closest('td') || el.closest('.pbody');
+  return box ? box.getBoundingClientRect().width / z / PX : 12;
+}
+/** add photos at the cursor: each photo goes in its own new paragraph after the current one */
+async function addPhotosAtCursor(files) {
+  const pEl = lastPara && document.contains(lastPara) ? lastPara : null;
+  if (!pEl) return toast('First click in the report where the photos should go (in a table cell or under a paragraph), then press Add photos.', 6000);
+  const para = S.nodes[+pEl.dataset.n];
+  const maxW = Math.max(2, Math.min(12, boxWidthCm(pEl) - 0.4)), maxH = 9;
+  busy('Resizing photos…');
+  try {
+    const items = [];
+    for (let i = 0; i < files.length; i++) { busy(`Resizing photo ${i + 1} of ${files.length}…`); items.push(await addImageFile(files[i])); }
+    snapshot();
+    let anchor = para;
+    for (const it of items) {
+      let w = maxW, hh = w / it.ratio;
+      if (hh > maxH) { hh = maxH; w = hh * it.ratio; }
+      const np = mk('text:p');
+      if (isE(para, 'text:p') && A(para, 'text:style-name')) setA(np, 'text:style-name', A(para, 'text:style-name'));
+      const fr = mk('draw:frame');
+      setA(fr, 'draw:name', 'img_' + uid()); setA(fr, 'text:anchor-type', 'as-char');
+      setA(fr, 'svg:width', fmtCm(w)); setA(fr, 'svg:height', fmtCm(hh)); setA(fr, 'draw:z-index', '0');
+      const im = mk('draw:image');
+      setA(im, 'xlink:href', it.path); setA(im, 'xlink:type', 'simple'); setA(im, 'xlink:show', 'embed'); setA(im, 'xlink:actuate', 'onLoad');
+      fr.appendChild(im); np.appendChild(fr);
+      anchor.parentNode.insertBefore(np, anchor.nextSibling);
+      anchor = np;
+    }
+    rerender();
+    toast(items.length + (items.length > 1 ? ' photos added.' : ' photo added.'));
+  } catch (e) { toast('A picture could not be read. Try JPG or PNG files.'); console.error(e); }
+  busy(false);
+}
+
 async function addPhotosBelow(files) {
-  if (!selFrame || !files.length) return;
+  if (!files.length) return;
+  if (!selFrame || selFrame.classList.contains('phf')) return addPhotosAtCursor(files);
   const frame = frameOf(selFrame);
   let para = frame.parentNode;
   while (para && !isE(para, 'text:p')) para = para.parentNode;
@@ -324,7 +368,7 @@ function wireEditor() {
   doc.addEventListener('click', e => {
     const f = e.target.closest && e.target.closest('.frm.imgf');
     document.querySelectorAll('.frm.sel').forEach(x => x.classList.remove('sel'));
-    if (f && !f.classList.contains('phf')) { selFrame = f; f.classList.add('sel'); }
+    if (f && (!f.classList.contains('phf') || f.dataset.chart)) { selFrame = f; f.classList.add('sel'); }
     else selFrame = null;
     updateTools();
   });

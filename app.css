@@ -83,13 +83,19 @@ h2{font-size:16px;margin:0 0 10px}
 .busy-box{background:#fff;border-radius:10px;padding:20px 26px;display:flex;gap:14px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:90vw}
 .spin{width:22px;height:22px;border:3px solid #cfd6df;border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite;flex:none}
 @keyframes sp{to{transform:rotate(360deg)}}
+.dlg{background:#fff;border-radius:10px;padding:18px 20px;width:min(92vw,420px);box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:12px}
+.dlg h3{margin:0;font-size:17px}
+.dlg label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.dlg input,.dlg select{font:inherit;color:var(--ink);padding:7px 8px;border:1px solid var(--line);border-radius:6px;min-width:0}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.dlg-act{display:flex;justify-content:flex-end;gap:8px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1c2430;color:#fff;padding:10px 16px;border-radius:8px;max-width:min(92vw,560px);line-height:1.4;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 @media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
 @media (max-width:640px){.fname{display:none}.brand{margin-right:auto}}
 
 @media print{
   html,body{height:auto;background:none;display:block}
-  .topbar,#home,#tools,#busy,#toast,.banner{display:none!important}
+  .topbar,#home,#tools,#busy,#toast,.banner,#chartdlg{display:none!important}
   #editor{display:block!important}
   .stage{overflow:visible;padding:0;background:none}
   #doc{zoom:1!important;width:auto;margin:0}
