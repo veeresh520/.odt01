@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Report Desk</title>
+<meta name="theme-color" content="#1f4e79">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="app.css">
 <style id="odt-css"></style>
 <style id="print-pages"></style>
@@ -73,7 +76,7 @@
   <p class="note">The numbers start from the "Overall Ratings" row of the report. Total is worked out for you.</p>
   <div class="dlg-act"><button class="btn ghost" id="c-cancel">Cancel</button><button class="btn pri" id="c-save">Draw chart</button></div>
 </div></div>
-<div id="busy" class="busy" hidden><div class="busy-box"><div class="spin"></div><div id="busy-msg">Working…</div></div></div>
+<div id="busy" class="busy" hidden><div class="busy-box"><div class="spin"></div><div><div id="busy-msg">Working…</div><div class="pbar" hidden><i id="busy-bar"></i></div></div></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <input type="file" id="f-open" accept=".odt,application/vnd.oasis.opendocument.text" hidden>
 <input type="file" id="f-replace" accept="image/*" hidden>
@@ -87,5 +90,6 @@
 <script src="js/5-edit.js"></script>
 <script src="js/6-main.js"></script>
 <script src="js/7-chart.js"></script>
+<script>if("serviceWorker"in navigator&&location.protocol.startsWith("http"))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 </body>
 </html>

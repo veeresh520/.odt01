@@ -19,8 +19,10 @@ const IDB = {
   del(id) { return this.tx('readwrite', s => s.delete(id)); }
 };
 
-function busy(msg) {
+function busy(msg, frac) {
   const b = $('#busy');
+  const bar = $('#busy-bar');
+  if (bar) { bar.parentNode.hidden = frac == null; bar.style.width = Math.round((frac || 0) * 100) + '%'; }
   S.busy = !!msg;
   b.hidden = !msg;
   if (msg) $('#busy-msg').textContent = msg;
@@ -170,20 +172,22 @@ async function openFile(file, opt = {}) {
     try { zip = await JSZip.loadAsync(file); }
     catch (e) { throw new Error('This file is damaged: it ends too early to be read (' + fmtMB(file.size) + '). If you have an older copy or a backup, open that instead.'); }
     const files = new Map(), dirs = [];
-    for (const [name, e] of Object.entries(zip.files)) { if (e.dir) dirs.push(name); else files.set(name, await e.async('uint8array')); }
+    const entries = Object.entries(zip.files);
+    let nread = 0;
+    await Promise.all(entries.map(async ([name, e]) => { if (e.dir) dirs.push(name); else { files.set(name, await e.async('uint8array')); busy('Reading the file…', ++nread / entries.length * 0.3); } }));
     if (!files.has('content.xml') || !files.get('content.xml').length || !files.has('styles.xml') || !files.has('META-INF/manifest.xml')) throw new Error('This file is damaged or is not an .odt text document: its main content is missing.');
     const mt = files.has('mimetype') ? dec.decode(files.get('mimetype')) : '';
     if (!/opendocument\.text/.test(mt)) throw new Error('This is not an .odt text document. Please choose a file that ends in .odt.');
     let stats = null;
     if (opt.shrink !== false) {
-      stats = await shrinkImages(files, (i, n) => busy(`Making photos smaller… ${i} of ${n}`));
+      stats = await shrinkImages(files, (i, n) => busy(`Making photos smaller… ${i} of ${n}`, 0.3 + 0.65 * i / n));
     }
     let cStr = dec.decode(files.get('content.xml')), sStr = dec.decode(files.get('styles.xml'));
     if (stats) for (const [o, n] of stats.renames) { cStr = cStr.split(o).join(n); sStr = sStr.split(o).join(n); }
     const fx = await fixExternalBackgrounds(sStr, files);
     sStr = fx.sStr;
     files.set('content.xml', enc.encode(cStr)); files.set('styles.xml', enc.encode(sStr));
-    busy('Building the page view…');
+    busy('Building the page view…', 0.97);
     await new Promise(r => setTimeout(r, 20));
     Object.assign(S, { id: opt.id || uid(), name: opt.name || file.name, files, dirs, urls: new Map(), undo: [], dirty: false });
     S.content = parseXml(cStr); S.styles = parseXml(sStr);

@@ -133,25 +133,27 @@ async function compressImage(blob, maxSide = 1600, quality = 0.82) {
 async function shrinkImages(files, progress) {
   const names = Array.from(files.keys()).filter(n => /^Pictures\/.+\.(png|jpe?g)$/i.test(n));
   const renames = new Map();
-  let before = 0, after = 0, done = 0;
-  for (const name of names) {
+  let before = 0, after = 0, done = 0, next = 0;
+  async function one(name) {
     const bytes = files.get(name);
     before += bytes.length;
-    progress && progress(++done, names.length);
-    if (bytes.length < 150 * 1024) { after += bytes.length; continue; }
-    await new Promise(r => setTimeout(r, 0));
+    if (bytes.length < 150 * 1024) { after += bytes.length; return; }
     try {
       const type = /png$/i.test(name) ? 'image/png' : 'image/jpeg';
       const r = await compressImage(new Blob([bytes], { type }));
       if (r.bytes.length < bytes.length * 0.9) {
-        const base = name.replace(/\.[^.]+$/, '');
-        const nn = base + '.' + r.ext;
+        const nn = name.replace(/\.[^.]+$/, '') + '.' + r.ext;
         files.delete(name); files.set(nn, r.bytes);
         if (nn !== name) renames.set(name, nn);
         after += r.bytes.length;
       } else after += bytes.length;
     } catch (e) { after += bytes.length; console.warn('could not shrink', name, e); }
   }
+  // several photos at a time: much faster on big reports, but few enough to keep memory low
+  const lanes = Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 4) - 1));
+  await Promise.all(Array.from({ length: lanes }, async () => {
+    while (next < names.length) { const n = names[next++]; await one(n); progress && progress(++done, names.length); }
+  }));
   return { renames, before, after, count: names.length };
 }
 
@@ -377,6 +379,12 @@ function wireEditor() {
   doc.addEventListener('focusout', () => { clearTimeout(S.relayout); S.relayout = setTimeout(() => { if (!doc.contains(document.activeElement) && !S.busy) rerender(); }, 1200); });
   $('#doc').addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.target.closest('[data-p]')) { e.preventDefault(); undo(); } });
 
+  document.addEventListener('keydown', e => {
+    if ($('#editor').hidden || !(e.ctrlKey || e.metaKey)) return;
+    const k = e.key.toLowerCase();
+    if (k === 's') { e.preventDefault(); $('#b-dl').click(); }
+    else if (k === 'p') { e.preventDefault(); $('#b-pdf').click(); }
+  });
   $('#b-undo').onclick = undo;
   $('#b-relayout').onclick = () => { rerender(); toast('Pages refreshed.'); };
   $('#b-replace').onclick = () => { $('#f-replace').value = ''; $('#f-replace').click(); };

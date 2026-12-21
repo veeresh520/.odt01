@@ -167,6 +167,7 @@ function doPaginate(blocks) {
   positionFrames(doc);
   updateToc(pages);
   applyZoom();
+  doc.classList.toggle('cv', pages.length > 6);
   $('#stage').scrollTop = keepScroll;
   $('#pageinfo').textContent = pages.length + (pages.length === 1 ? ' page' : ' pages');
   return pages;
